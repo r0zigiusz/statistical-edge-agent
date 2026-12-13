@@ -1,0 +1,27 @@
+# Core data
+pandas>=2.0
+numpy>=1.24
+scipy>=1.10
+
+# MT5 API (Windows only)
+MetaTrader5>=5.0.45; sys_platform == "win32"
+
+# Storage
+pyarrow>=12.0        # Parquet cache
+
+# Scheduling
+schedule>=1.2
+
+# Timezone
+pytz>=2023.3
+
+# Notifications (optional)
+python-telegram-bot>=20.0
+
+# SQLite is stdlib — no extra package needed
+
+# Dashboard
+flask>=3.0
+
+# ML optimizer (optional — degrades gracefully if absent)
+scikit-learn>=1.3

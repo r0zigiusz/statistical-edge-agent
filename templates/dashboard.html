@@ -1,0 +1,1931 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Market Statistical Agent — Dashboard</title>
+
+  <!-- Bootstrap 5 -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <!-- Bootstrap Icons -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css" rel="stylesheet">
+
+  <style>
+    :root {
+      --bg:       #0d1117;
+      --surface:  #161b22;
+      --surface2: #21262d;
+      --border:   #30363d;
+      --text:     #c9d1d9;
+      --muted:    #8b949e;
+      --green:    #3fb950;
+      --red:      #f85149;
+      --blue:     #58a6ff;
+      --yellow:   #e3b341;
+      --purple:   #bc8cff;
+    }
+    * { box-sizing: border-box; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", monospace;
+      font-size: 13px;
+      margin: 0;
+    }
+
+    /* ── Navbar ── */
+    .navbar {
+      background: var(--surface) !important;
+      border-bottom: 1px solid var(--border);
+      padding: 10px 24px;
+    }
+    .navbar-brand {
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--text) !important;
+      letter-spacing: .3px;
+    }
+    .badge-mode {
+      font-size: 10px;
+      padding: 3px 8px;
+      border-radius: 10px;
+      font-weight: 700;
+      letter-spacing: .5px;
+    }
+    .badge-paper { background: #1f4068; color: var(--blue); }
+    .badge-live  { background: #4a1515; color: var(--red);  }
+    .badge-ok    { background: #0d2e16; color: var(--green); }
+    #last-scan   { font-size: 11px; color: var(--muted); }
+
+    /* ── Layout ── */
+    .main { padding: 20px 24px; }
+
+    /* ── KPI Cards ── */
+    .kpi-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 18px 20px;
+    }
+    .kpi-label {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: .8px;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+    .kpi-value {
+      font-size: 26px;
+      font-weight: 700;
+      line-height: 1;
+    }
+    .kpi-sub {
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 5px;
+    }
+    .pos   { color: var(--green); }
+    .neg   { color: var(--red);   }
+    .neut  { color: var(--blue);  }
+    .warn  { color: var(--yellow);}
+
+    /* ── Chart cards ── */
+    .chart-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 18px 20px;
+    }
+    .card-title {
+      font-size: 12px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: .6px;
+      color: var(--muted);
+      margin-bottom: 14px;
+    }
+
+    /* ── Tabs ── */
+    .nav-tabs {
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 0;
+    }
+    .nav-tabs .nav-link {
+      color: var(--muted);
+      border: none;
+      padding: 10px 18px;
+      font-size: 12px;
+      font-weight: 500;
+      letter-spacing: .3px;
+      background: none;
+      border-bottom: 2px solid transparent;
+      border-radius: 0;
+    }
+    .nav-tabs .nav-link.active {
+      color: var(--blue);
+      border-bottom: 2px solid var(--blue);
+      background: none;
+    }
+    .nav-tabs .nav-link:hover { color: var(--text); }
+    .tab-content {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-top: none;
+      border-radius: 0 0 8px 8px;
+      padding: 0;
+    }
+    .tab-pane { padding: 20px; }
+
+    /* ── Tables ── */
+    .data-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+    }
+    .data-table th {
+      color: var(--muted);
+      font-weight: 500;
+      text-transform: uppercase;
+      font-size: 10px;
+      letter-spacing: .6px;
+      padding: 8px 12px;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+      cursor: pointer;
+      user-select: none;
+    }
+    .data-table th:hover { color: var(--text); }
+    .data-table td {
+      padding: 9px 12px;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+    .data-table tr:last-child td { border-bottom: none; }
+    .data-table tr:hover td { background: var(--surface2); }
+
+    /* ── Badges ── */
+    .dir-long  { color: var(--green); font-weight: 600; }
+    .dir-short { color: var(--red);   font-weight: 600; }
+    .status-badge {
+      font-size: 10px;
+      padding: 2px 7px;
+      border-radius: 8px;
+      font-weight: 600;
+    }
+    .s-open    { background: #1f3a5f; color: var(--blue); }
+    .s-tp_hit  { background: #0d2e16; color: var(--green); }
+    .s-sl_hit  { background: #3a1515; color: var(--red); }
+    .s-closed  { background: var(--surface2); color: var(--muted); }
+    .s-paper   { background: #1a1f2e; color: #8b949e; }
+
+    /* strength */
+    .str-strong   { color: var(--green); font-weight: 700; }
+    .str-moderate { color: var(--yellow); }
+    .str-weak     { color: var(--muted); }
+
+    /* setup badges */
+    .setup-wr {
+      font-size: 15px;
+      font-weight: 700;
+    }
+    .sig-star { color: var(--green); font-size: 11px; }
+
+    /* ── Filters ── */
+    .filter-bar {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+      align-items: center;
+    }
+    .filter-bar select, .filter-bar input {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 5px 10px;
+      border-radius: 5px;
+      font-size: 12px;
+    }
+    .filter-bar select:focus, .filter-bar input:focus {
+      outline: none;
+      border-color: var(--blue);
+    }
+    .btn-sm-dark {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 5px 12px;
+      border-radius: 5px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .btn-sm-dark:hover { border-color: var(--blue); color: var(--blue); }
+
+    /* ── Pagination ── */
+    .pagination-bar {
+      display: flex;
+      gap: 6px;
+      justify-content: center;
+      margin-top: 14px;
+    }
+    .page-btn {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 4px 10px;
+      border-radius: 4px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .page-btn.active { border-color: var(--blue); color: var(--blue); }
+    .page-btn:hover  { border-color: var(--muted); }
+
+    /* ── Perf grid ── */
+    .perf-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .perf-cell {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 12px 14px;
+      text-align: center;
+    }
+    .perf-cell .val { font-size: 18px; font-weight: 700; }
+    .perf-cell .lbl { font-size: 10px; color: var(--muted); margin-top: 4px; }
+
+    /* ── Streak badge ── */
+    .streak-badge {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 10px;
+      font-size: 11px;
+      font-weight: 700;
+    }
+    .streak-win  { background: #0d2e16; color: var(--green); }
+    .streak-loss { background: #3a1515; color: var(--red); }
+    .streak-none { background: var(--surface2); color: var(--muted); }
+
+    /* ── Scrollable table ── */
+    .table-scroll { overflow-x: auto; }
+
+    /* ── Loading ── */
+    .loading {
+      text-align: center;
+      padding: 40px;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    /* ── Responsive ── */
+    @media (max-width: 768px) {
+      .perf-grid { grid-template-columns: repeat(2, 1fr); }
+      .main { padding: 12px; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- ── Navbar ─────────────────────────────────────────────── -->
+<nav class="navbar">
+  <div class="d-flex align-items-center gap-3 w-100">
+    <span class="navbar-brand">
+      <i class="bi bi-activity me-2"></i>Market Statistical Agent
+    </span>
+    <span id="mode-badge" class="badge-mode badge-paper">PAPER</span>
+    <span id="conn-badge" class="badge-mode badge-ok ms-1">LIVE</span>
+    <span id="last-scan" class="ms-2">Loading...</span>
+    <div class="ms-auto d-flex align-items-center gap-2">
+      <span id="auto-refresh-label" style="font-size:11px;color:var(--muted)">
+        Auto-refresh: 30s
+      </span>
+      <button class="btn-sm-dark" onclick="refreshAll()">
+        <i class="bi bi-arrow-clockwise"></i> Refresh
+      </button>
+    </div>
+  </div>
+</nav>
+
+<!-- ── Main ───────────────────────────────────────────────── -->
+<div class="main">
+
+  <!-- KPI Cards -->
+  <div class="row g-3 mb-3">
+    <div class="col-6 col-md-3">
+      <div class="kpi-card">
+        <div class="kpi-label"><i class="bi bi-graph-up me-1"></i>Total P&L</div>
+        <div class="kpi-value" id="kpi-pnl">—</div>
+        <div class="kpi-sub" id="kpi-pnl-sub"></div>
+      </div>
+    </div>
+    <div class="col-6 col-md-3">
+      <div class="kpi-card">
+        <div class="kpi-label"><i class="bi bi-bullseye me-1"></i>Win Rate</div>
+        <div class="kpi-value" id="kpi-wr">—</div>
+        <div class="kpi-sub" id="kpi-wr-sub"></div>
+      </div>
+    </div>
+    <div class="col-6 col-md-3">
+      <div class="kpi-card">
+        <div class="kpi-label"><i class="bi bi-layers me-1"></i>Open Positions</div>
+        <div class="kpi-value neut" id="kpi-open">—</div>
+        <div class="kpi-sub" id="kpi-streak"></div>
+      </div>
+    </div>
+    <div class="col-6 col-md-3">
+      <div class="kpi-card">
+        <div class="kpi-label"><i class="bi bi-calendar-day me-1"></i>Today</div>
+        <div class="kpi-value" id="kpi-today">—</div>
+        <div class="kpi-sub" id="kpi-today-sub"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Charts row 1: Equity + Open positions -->
+  <div class="row g-3 mb-3">
+    <div class="col-md-8">
+      <div class="chart-card">
+        <div class="card-title">Equity Curve  <span style="color:var(--muted);font-weight:400;text-transform:none">(cumulative R)</span></div>
+        <canvas id="equity-chart" height="110"></canvas>
+      </div>
+    </div>
+    <div class="col-md-4">
+      <div class="chart-card h-100">
+        <div class="card-title">Open Positions</div>
+        <div id="positions-table-wrap">
+          <div class="loading">No open positions</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Charts row 2: Rolling WR + Distribution -->
+  <div class="row g-3 mb-3">
+    <div class="col-md-6">
+      <div class="chart-card">
+        <div class="card-title">Rolling Win Rate  <span style="color:var(--muted);font-weight:400;text-transform:none">(20-trade window)</span></div>
+        <canvas id="rolling-wr-chart" height="110"></canvas>
+      </div>
+    </div>
+    <div class="col-md-6">
+      <div class="chart-card">
+        <div class="card-title">P&L Distribution  <span style="color:var(--muted);font-weight:400;text-transform:none">(R-multiples)</span></div>
+        <canvas id="dist-chart" height="110"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- Performance stats row -->
+  <div class="row g-3 mb-3">
+    <div class="col-md-4">
+      <div class="chart-card h-100">
+        <div class="card-title">Performance by Period</div>
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Period</th><th>Trades</th><th>WR%</th>
+              <th>E/trade</th><th>P&L</th><th>PF</th>
+            </tr>
+          </thead>
+          <tbody id="period-table"></tbody>
+        </table>
+      </div>
+    </div>
+    <div class="col-md-4">
+      <div class="chart-card h-100">
+        <div class="card-title">By Instrument</div>
+        <div class="table-scroll">
+          <table class="data-table">
+            <thead>
+              <tr><th>Symbol</th><th>Trades</th><th>WR%</th><th>E/trade</th><th>P&L R</th></tr>
+            </thead>
+            <tbody id="symbol-perf-table"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+    <div class="col-md-4">
+      <div class="chart-card h-100">
+        <div class="card-title">Monthly P&L</div>
+        <canvas id="monthly-chart" height="175"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main tabs -->
+  <ul class="nav nav-tabs" id="mainTabs">
+    <li class="nav-item">
+      <button class="nav-link active" data-bs-toggle="tab" data-bs-target="#tab-trades">
+        <i class="bi bi-journal-text me-1"></i>Trade Log
+      </button>
+    </li>
+    <li class="nav-item">
+      <button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-signals">
+        <i class="bi bi-broadcast me-1"></i>Signal History
+      </button>
+    </li>
+    <li class="nav-item">
+      <button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-setups">
+        <i class="bi bi-stars me-1"></i>Best Setups
+      </button>
+    </li>
+    <li class="nav-item">
+      <button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-backtest">
+        <i class="bi bi-clipboard-data me-1"></i>Backtest Results
+      </button>
+    </li>
+    <li class="nav-item">
+      <button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-ml"
+              onclick="loadML()">
+        <i class="bi bi-cpu me-1"></i>ML Optimizer
+      </button>
+    </li>
+  </ul>
+
+  <div class="tab-content" id="mainTabsContent">
+
+    <!-- TRADE LOG -->
+    <div class="tab-pane fade show active" id="tab-trades">
+      <div class="filter-bar">
+        <select id="trade-symbol-filter" onchange="loadTrades(1)">
+          <option value="">All symbols</option>
+        </select>
+        <select id="trade-status-filter" onchange="loadTrades(1)">
+          <option value="">All statuses</option>
+          <option value="open">Open</option>
+          <option value="tp_hit">TP Hit</option>
+          <option value="sl_hit">SL Hit</option>
+          <option value="closed">Closed</option>
+        </select>
+        <button class="btn-sm-dark" onclick="exportTrades()">
+          <i class="bi bi-download me-1"></i>Export CSV
+        </button>
+        <span id="trade-count" style="color:var(--muted);margin-left:auto;font-size:11px"></span>
+      </div>
+      <div class="table-scroll">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Time</th>
+              <th>Symbol</th>
+              <th>Dir</th>
+              <th>Entry</th>
+              <th>SL</th>
+              <th>TP</th>
+              <th>Close</th>
+              <th>SL pips</th>
+              <th>TP pips</th>
+              <th>R:R</th>
+              <th>Lots</th>
+              <th>Hist WR%</th>
+              <th>Strength</th>
+              <th>Status</th>
+              <th>P&L R</th>
+              <th>Close Time</th>
+            </tr>
+          </thead>
+          <tbody id="trades-tbody">
+            <tr><td colspan="17" class="loading">Loading...</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="pagination-bar" id="trades-pagination"></div>
+    </div>
+
+    <!-- SIGNAL HISTORY -->
+    <div class="tab-pane fade" id="tab-signals">
+      <div class="filter-bar">
+        <select id="sig-symbol-filter" onchange="loadSignals()">
+          <option value="">All symbols</option>
+        </select>
+        <span id="sig-count" style="color:var(--muted);margin-left:auto;font-size:11px"></span>
+      </div>
+      <div class="table-scroll">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Time</th>
+              <th>Symbol</th>
+              <th>Dir</th>
+              <th>Strength</th>
+              <th>Conds</th>
+              <th>Hist WR%</th>
+              <th>WR Source</th>
+              <th>Entry</th>
+              <th>SL</th>
+              <th>TP</th>
+              <th>R:R</th>
+              <th>Regime</th>
+              <th>Conditions fired</th>
+            </tr>
+          </thead>
+          <tbody id="signals-tbody">
+            <tr><td colspan="13" class="loading">Loading...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- BEST SETUPS -->
+    <div class="tab-pane fade" id="tab-setups">
+      <div class="filter-bar">
+        <select id="setup-symbol-filter" onchange="renderSetups()">
+          <option value="">All symbols</option>
+        </select>
+        <label style="color:var(--muted);font-size:11px">
+          Min WR%:
+          <input type="number" id="setup-min-wr" value="70" style="width:60px"
+                 onchange="renderSetups()">
+        </label>
+        <label style="color:var(--muted);font-size:11px">
+          Min n:
+          <input type="number" id="setup-min-n" value="15" style="width:60px"
+                 onchange="renderSetups()">
+        </label>
+        <span id="setup-count" style="color:var(--muted);margin-left:auto;font-size:11px"></span>
+      </div>
+      <div class="table-scroll">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Symbol</th>
+              <th>Combination</th>
+              <th>WR%</th>
+              <th>n</th>
+              <th>Expectancy</th>
+              <th>Profit Factor</th>
+              <th>p-value</th>
+              <th>Significant</th>
+            </tr>
+          </thead>
+          <tbody id="setups-tbody">
+            <tr><td colspan="8" class="loading">Loading...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- BACKTEST RESULTS -->
+    <div class="tab-pane fade" id="tab-backtest">
+
+      <!-- ── Hero KPIs ───────────────────────────────────────── -->
+      <div id="bt-no-data" style="display:none;color:var(--muted);padding:20px;font-size:12px">
+        No backtest data. Run:
+        <code style="background:var(--surface2);padding:2px 6px;border-radius:4px">python backtest.py --max-history</code>
+      </div>
+      <div id="bt-content">
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-bottom:18px" id="bt-kpi-row">
+          <!-- filled by JS -->
+        </div>
+
+        <!-- ── Tabs within Backtest ────────────────────────── -->
+        <ul class="nav nav-tabs" style="border-color:var(--border);margin-bottom:14px">
+          <li class="nav-item">
+            <button class="nav-link active" data-bs-toggle="tab" data-bs-target="#bt-tab-overview" style="font-size:11px;padding:6px 14px;color:var(--muted)">Overview</button>
+          </li>
+          <li class="nav-item">
+            <button class="nav-link" data-bs-toggle="tab" data-bs-target="#bt-tab-combos" style="font-size:11px;padding:6px 14px;color:var(--muted)">Best Confluences</button>
+          </li>
+          <li class="nav-item">
+            <button class="nav-link" data-bs-toggle="tab" data-bs-target="#bt-tab-detectors" style="font-size:11px;padding:6px 14px;color:var(--muted)">Detector Stats</button>
+          </li>
+          <li class="nav-item">
+            <button class="nav-link" data-bs-toggle="tab" data-bs-target="#bt-tab-drill" style="font-size:11px;padding:6px 14px;color:var(--muted)" id="bt-drill-tab">Symbol Drill-down</button>
+          </li>
+        </ul>
+        <div class="tab-content">
+
+          <!-- ── Overview: per-symbol summary ─────────────── -->
+          <div class="tab-pane fade show active" id="bt-tab-overview">
+            <div class="table-scroll">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Symbol</th><th>Period</th><th>Bars</th>
+                    <th>Bars w/ Signal</th><th>Trades</th>
+                    <th>WR%</th><th>Expectancy</th><th>PF</th><th>MaxDD</th>
+                    <th>IS WR%</th><th>OOS WR%</th><th>Decay</th>
+                    <th>Verdict</th><th>p-val</th><th>Sig</th><th></th>
+                  </tr>
+                </thead>
+                <tbody id="bt-overview-tbody">
+                  <tr><td colspan="16" class="loading">Loading...</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- ── Best Confluences: global ranked table ─────── -->
+          <div class="tab-pane fade" id="bt-tab-combos">
+            <div class="filter-bar mb-3">
+              <select id="bt-combo-symbol" onchange="loadBtCombos()" style="width:120px">
+                <option value="">All symbols</option>
+              </select>
+              <label style="color:var(--muted);font-size:11px">
+                Min WR%: <input type="number" id="bt-combo-min-wr" value="60" style="width:55px" onchange="loadBtCombos()">
+              </label>
+              <label style="color:var(--muted);font-size:11px">
+                Min n: <input type="number" id="bt-combo-min-n" value="15" style="width:50px" onchange="loadBtCombos()">
+              </label>
+              <label style="color:var(--muted);font-size:11px">
+                Sort:
+                <select id="bt-combo-sort" onchange="loadBtCombos()" style="width:110px">
+                  <option value="expectancy">Expectancy</option>
+                  <option value="win_rate">Win Rate</option>
+                  <option value="signals">Sample Size</option>
+                  <option value="profit_factor">Profit Factor</option>
+                  <option value="p_value">p-value</option>
+                </select>
+              </label>
+              <label style="color:var(--muted);font-size:11px">
+                <input type="checkbox" id="bt-combo-sig" onchange="loadBtCombos()"> Sig only
+              </label>
+              <span id="bt-combo-count" style="color:var(--muted);font-size:11px;margin-left:auto"></span>
+            </div>
+            <div class="table-scroll">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Symbol</th><th>Combination</th><th>Conds</th>
+                    <th>n</th><th>WR%</th><th>Expectancy</th>
+                    <th>PF</th><th>MaxDD</th><th>p-val</th><th>Sig</th>
+                  </tr>
+                </thead>
+                <tbody id="bt-combos-tbody">
+                  <tr><td colspan="10" class="loading">Loading...</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <div style="display:flex;gap:8px;margin-top:10px;justify-content:center" id="bt-combo-pager"></div>
+          </div>
+
+          <!-- ── Detector Stats ─────────────────────────────── -->
+          <div class="tab-pane fade" id="bt-tab-detectors">
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
+              <div>
+                <div class="card-title mb-2">Detector Performance (avg across all symbols)</div>
+                <div class="table-scroll">
+                  <table class="data-table">
+                    <thead>
+                      <tr><th>Detector</th><th>Total Signals</th><th>Avg WR%</th><th>Avg Expectancy</th><th>Active Symbols</th></tr>
+                    </thead>
+                    <tbody id="bt-detectors-tbody">
+                      <tr><td colspan="5" class="loading">Loading...</td></tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+              <div>
+                <div class="card-title mb-2">Detector Win Rate (bar chart)</div>
+                <canvas id="bt-detector-chart" height="220"></canvas>
+              </div>
+            </div>
+          </div>
+
+          <!-- ── Symbol Drill-down ──────────────────────────── -->
+          <div class="tab-pane fade" id="bt-tab-drill">
+            <div class="filter-bar mb-3">
+              <select id="bt-drill-symbol" onchange="loadDrillDown(this.value)" style="width:130px">
+                <option value="">Select symbol…</option>
+              </select>
+              <span id="bt-drill-meta" style="color:var(--muted);font-size:11px;margin-left:8px"></span>
+            </div>
+            <div id="bt-drill-content" style="display:none">
+              <!-- Per-condition stats -->
+              <div class="card-title mb-2" style="font-size:10px;letter-spacing:.08em">PER-CONDITION STATS</div>
+              <div class="table-scroll mb-4">
+                <table class="data-table">
+                  <thead>
+                    <tr><th>Condition</th><th>n</th><th>WR%</th><th>Expectancy</th><th>PF</th><th>MaxDD</th><th>p-val</th><th>Sig</th></tr>
+                  </thead>
+                  <tbody id="drill-conditions-tbody"></tbody>
+                </table>
+              </div>
+
+              <!-- All combinations for this symbol -->
+              <div class="filter-bar mb-2">
+                <div class="card-title mb-0" style="font-size:10px;letter-spacing:.08em">ALL COMBINATIONS</div>
+                <label style="color:var(--muted);font-size:11px;margin-left:auto">
+                  Min WR%: <input type="number" id="drill-min-wr" value="0" style="width:55px" onchange="filterDrillCombos()">
+                </label>
+                <label style="color:var(--muted);font-size:11px">
+                  Min n: <input type="number" id="drill-min-n" value="5" style="width:50px" onchange="filterDrillCombos()">
+                </label>
+                <span id="drill-combo-count" style="color:var(--muted);font-size:11px"></span>
+              </div>
+              <div class="table-scroll mb-4">
+                <table class="data-table">
+                  <thead>
+                    <tr><th>Combination</th><th>Conds</th><th>n</th><th>WR%</th><th>Expectancy</th><th>PF</th><th>MaxDD</th><th>p-val</th><th>Sig</th></tr>
+                  </thead>
+                  <tbody id="drill-combos-tbody"></tbody>
+                </table>
+              </div>
+
+              <!-- Grid search results -->
+              <div id="drill-grid-wrap"></div>
+
+              <!-- Walk-forward detail -->
+              <div id="bt-drill-wf" class="mb-3"></div>
+            </div>
+          </div>
+
+        </div><!-- /tab-content -->
+      </div><!-- /bt-content -->
+    </div>
+
+    <!-- ML OPTIMIZER -->
+    <div class="tab-pane fade" id="tab-ml">
+      <div id="ml-no-data" style="display:none;color:var(--muted);padding:20px;font-size:12px">
+        No ML results found. Run: <code style="background:var(--surface2);padding:2px 6px;border-radius:4px">python agent.py --weekly</code>
+        or directly: <code style="background:var(--surface2);padding:2px 6px;border-radius:4px">python -c "from analyzers.ml_optimizer import MLStrategyOptimizer; ..."</code>
+      </div>
+      <div id="ml-content" style="display:none">
+
+        <!-- ML Summary cards per symbol -->
+        <div class="filter-bar mb-3">
+          <select id="ml-symbol-filter" onchange="renderML()">
+            <option value="">All symbols</option>
+          </select>
+          <span id="ml-generated" style="color:var(--muted);font-size:11px;margin-left:auto"></span>
+        </div>
+        <div id="ml-symbol-cards"></div>
+
+        <!-- Condition weights chart placeholder -->
+        <div class="row g-3 mt-1">
+          <div class="col-md-6">
+            <div class="chart-card">
+              <div class="card-title">Condition Weights (learned)</div>
+              <canvas id="weights-chart" height="160"></canvas>
+            </div>
+          </div>
+          <div class="col-md-6">
+            <div class="chart-card">
+              <div class="card-title">Discovered New Indicators</div>
+              <div id="ml-new-indicators"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Optimal parameters table -->
+        <div class="chart-card mt-3">
+          <div class="card-title">Optimized Parameters</div>
+          <div class="table-scroll">
+            <table class="data-table">
+              <thead>
+                <tr><th>Symbol</th><th>Parameter</th><th>Default</th><th>Optimal</th><th>WR Improvement</th><th>OOS Validated</th></tr>
+              </thead>
+              <tbody id="ml-params-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Model performance -->
+        <div class="chart-card mt-3">
+          <div class="card-title">Model Performance (Logistic Regression)</div>
+          <div class="table-scroll">
+            <table class="data-table">
+              <thead>
+                <tr><th>Symbol</th><th>Accuracy</th><th>AUC-ROC</th><th>CV Std</th><th>Samples</th><th>Features</th><th>Grade</th></tr>
+              </thead>
+              <tbody id="ml-model-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+  </div><!-- /tab-content -->
+</div><!-- /main -->
+
+<!-- Bootstrap JS -->
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+
+<script>
+// ── State ────────────────────────────────────────────────────
+let _overview   = {};
+let _setups     = { setups: [], backtest_summary: {} };
+let _tradePage  = 1;
+const PAGE_SIZE = 50;
+
+// Chart instances
+let equityChart, rollingWrChart, distChart, monthlyChart;
+
+// ── Colour helpers ────────────────────────────────────────────
+const C = {
+  green:  "#3fb950",
+  red:    "#f85149",
+  blue:   "#58a6ff",
+  yellow: "#e3b341",
+  purple: "#bc8cff",
+  muted:  "#8b949e",
+  border: "#30363d",
+  bg:     "#0d1117",
+  surf2:  "#21262d",
+};
+
+const signed = (v, dec=2) => v === null || v === undefined ? "—"
+  : `${v >= 0 ? "+" : ""}${Number(v).toFixed(dec)}`;
+
+const colored = (v, el, inv=false) => {
+  if (v === null || v === undefined) return;
+  const pos = inv ? v < 0 : v > 0;
+  el.className = pos ? "pos" : (v < 0 ? "neg" : "neut");
+};
+
+const fmtTime = ts => {
+  if (!ts) return "—";
+  return ts.replace("T", " ").substring(0, 16) + " UTC";
+};
+
+// ── Fetch helpers ─────────────────────────────────────────────
+async function get(url) {
+  const r = await fetch(url);
+  return r.json();
+}
+
+// ── Overview / KPI cards ──────────────────────────────────────
+async function loadOverview() {
+  const d = await get("/api/overview");
+  _overview = d;
+
+  // Mode badge
+  const mb = document.getElementById("mode-badge");
+  mb.textContent = d.mode || "PAPER";
+  mb.className = "badge-mode " + (d.mode === "LIVE" ? "badge-live" : "badge-paper");
+
+  // Last scan
+  const ls = document.getElementById("last-scan");
+  ls.textContent = d.last_scan
+    ? "Last analysis: " + fmtTime(d.last_scan)
+    : "No analysis run yet";
+
+  // P&L
+  const pnl = d.total_pnl_r;
+  const pnlEl = document.getElementById("kpi-pnl");
+  pnlEl.textContent = pnl !== undefined ? signed(pnl) + "R" : "—";
+  pnlEl.className = "kpi-value " + (pnl >= 0 ? "pos" : "neg");
+  document.getElementById("kpi-pnl-sub").textContent =
+    `PF: ${d.profit_factor?.toFixed(2) || "—"}  |  Sharpe: ${d.sharpe_ratio?.toFixed(2) || "—"}`;
+
+  // Win Rate
+  const wrEl = document.getElementById("kpi-wr");
+  const wr = d.win_rate;
+  wrEl.textContent = wr !== undefined ? wr.toFixed(1) + "%" : "—";
+  wrEl.className = "kpi-value " + (wr >= 60 ? "pos" : wr >= 50 ? "warn" : "neg");
+  document.getElementById("kpi-wr-sub").textContent =
+    `${d.wins || 0}W / ${d.losses || 0}L  |  E: ${signed(d.expectancy_r)}R`;
+
+  // Open positions
+  document.getElementById("kpi-open").textContent = d.open_positions ?? "—";
+
+  // Streak
+  const st = d.streak || {};
+  const stEl = document.getElementById("kpi-streak");
+  if (st.count > 0 && st.type !== "none") {
+    stEl.innerHTML = `<span class="streak-badge streak-${st.type}">
+      ${st.count} ${st.type.toUpperCase()} streak
+    </span>`;
+  } else {
+    stEl.textContent = "No streak";
+  }
+
+  // Today
+  const todayEl = document.getElementById("kpi-today");
+  const tp = d.today_pnl_r;
+  todayEl.textContent = (tp !== undefined ? signed(tp) + "R" : "—");
+  todayEl.className = "kpi-value " + ((tp ?? 0) >= 0 ? "pos" : "neg");
+  document.getElementById("kpi-today-sub").textContent =
+    `${d.today_trades || 0} trades  |  ${d.today_open || 0} open`;
+}
+
+// ── Equity chart ──────────────────────────────────────────────
+async function loadEquityChart() {
+  const data = await get("/api/equity");
+  if (!data.length) return;
+
+  const labels = data.map(d => d.date);
+  const equity = data.map(d => d.cumulative);
+  const dd     = data.map(d => -d.drawdown);
+
+  const ctx = document.getElementById("equity-chart").getContext("2d");
+  if (equityChart) equityChart.destroy();
+  equityChart = new Chart(ctx, {
+    type: "line",
+    data: {
+      labels,
+      datasets: [
+        {
+          label: "Equity (R)",
+          data: equity,
+          borderColor: C.blue,
+          backgroundColor: "rgba(88,166,255,0.08)",
+          borderWidth: 2,
+          fill: true,
+          tension: 0.3,
+          pointRadius: 0,
+          yAxisID: "y",
+        },
+        {
+          label: "Drawdown (R)",
+          data: dd,
+          borderColor: C.red,
+          backgroundColor: "rgba(248,81,73,0.08)",
+          borderWidth: 1.5,
+          fill: true,
+          tension: 0.3,
+          pointRadius: 0,
+          yAxisID: "y",
+        },
+      ],
+    },
+    options: {
+      responsive: true,
+      animation: false,
+      plugins: { legend: { labels: { color: C.muted, font: { size: 11 } } } },
+      scales: {
+        x: {
+          ticks: { color: C.muted, maxTicksLimit: 8, font: { size: 10 } },
+          grid:  { color: C.border },
+        },
+        y: {
+          ticks: { color: C.muted, font: { size: 10 } },
+          grid:  { color: C.border },
+        },
+      },
+    },
+  });
+}
+
+// ── Rolling WR chart ──────────────────────────────────────────
+async function loadRollingWr(perf) {
+  const data = perf.rolling_wr || [];
+  if (!data.length) return;
+
+  const ctx = document.getElementById("rolling-wr-chart").getContext("2d");
+  if (rollingWrChart) rollingWrChart.destroy();
+  rollingWrChart = new Chart(ctx, {
+    type: "line",
+    data: {
+      labels: data.map(d => d.date),
+      datasets: [{
+        label: "Win Rate %",
+        data: data.map(d => d.win_rate),
+        borderColor: C.green,
+        backgroundColor: "rgba(63,185,80,0.08)",
+        borderWidth: 2,
+        fill: true,
+        tension: 0.35,
+        pointRadius: 0,
+      }],
+    },
+    options: {
+      responsive: true,
+      animation: false,
+      plugins: {
+        legend: { display: false },
+        annotation: {},
+      },
+      scales: {
+        x: { ticks: { color: C.muted, maxTicksLimit: 8, font: { size: 10 } }, grid: { color: C.border } },
+        y: {
+          ticks: { color: C.muted, font: { size: 10 }, callback: v => v + "%" },
+          grid:  { color: C.border },
+          min: 0, max: 100,
+        },
+      },
+    },
+  });
+}
+
+// ── Distribution histogram ────────────────────────────────────
+function loadDistChart(perf) {
+  const raw = perf.distribution || [];
+  if (!raw.length) return;
+
+  // Bin into 0.5R buckets from -5 to +5
+  const bins  = {};
+  const step  = 0.5;
+  const lo    = -4, hi = 5;
+  for (let b = lo; b <= hi; b += step) bins[b.toFixed(1)] = 0;
+  raw.forEach(v => {
+    const bucket = (Math.round(v / step) * step).toFixed(1);
+    if (bucket in bins) bins[bucket]++;
+  });
+
+  const labels = Object.keys(bins);
+  const counts = Object.values(bins);
+  const colors = labels.map(l => parseFloat(l) >= 0 ? "rgba(63,185,80,0.7)" : "rgba(248,81,73,0.7)");
+
+  const ctx = document.getElementById("dist-chart").getContext("2d");
+  if (distChart) distChart.destroy();
+  distChart = new Chart(ctx, {
+    type: "bar",
+    data: { labels, datasets: [{ data: counts, backgroundColor: colors, borderWidth: 0 }] },
+    options: {
+      responsive: true,
+      animation: false,
+      plugins: { legend: { display: false } },
+      scales: {
+        x: {
+          ticks: { color: C.muted, font: { size: 10 } },
+          grid:  { color: C.border },
+        },
+        y: {
+          ticks: { color: C.muted, font: { size: 10 } },
+          grid:  { color: C.border },
+        },
+      },
+    },
+  });
+}
+
+// ── Monthly chart ─────────────────────────────────────────────
+async function loadMonthlyChart() {
+  const data = await get("/api/monthly");
+  if (!data.length) return;
+
+  const ctx = document.getElementById("monthly-chart").getContext("2d");
+  if (monthlyChart) monthlyChart.destroy();
+  monthlyChart = new Chart(ctx, {
+    type: "bar",
+    data: {
+      labels: data.map(d => d.month),
+      datasets: [{
+        data: data.map(d => d.pnl_r),
+        backgroundColor: data.map(d => d.pnl_r >= 0 ? "rgba(63,185,80,0.7)" : "rgba(248,81,73,0.7)"),
+        borderWidth: 0,
+      }],
+    },
+    options: {
+      responsive: true,
+      animation: false,
+      plugins: { legend: { display: false },
+        tooltip: {
+          callbacks: {
+            label: ctx => ` ${signed(ctx.raw)}R  (${data[ctx.dataIndex].trades} trades, WR ${data[ctx.dataIndex].win_rate}%)`
+          }
+        }
+      },
+      scales: {
+        x: { ticks: { color: C.muted, font: { size: 10 }, maxRotation: 45 }, grid: { color: C.border } },
+        y: { ticks: { color: C.muted, font: { size: 10 } }, grid: { color: C.border } },
+      },
+    },
+  });
+}
+
+// ── Performance tables ────────────────────────────────────────
+async function loadPerformance() {
+  const perf = await get("/api/performance");
+
+  // Period table
+  const periodTbody = document.getElementById("period-table");
+  periodTbody.innerHTML = "";
+  const periods = ["7d", "30d", "90d", "all"];
+  periods.forEach(p => {
+    const d = perf.by_period?.[p];
+    if (!d) return;
+    const row = periodTbody.insertRow();
+    row.innerHTML = `
+      <td style="color:var(--muted)">${p}</td>
+      <td>${d.trades}</td>
+      <td class="${d.win_rate >= 60 ? "pos" : d.win_rate >= 50 ? "warn" : "neg"}">${d.win_rate?.toFixed(1)}%</td>
+      <td class="${(d.expectancy ?? 0) >= 0 ? "pos" : "neg"}">${signed(d.expectancy)}R</td>
+      <td class="${(d.pnl_r ?? 0) >= 0 ? "pos" : "neg"}">${signed(d.pnl_r)}R</td>
+      <td>${d.profit_factor?.toFixed(2) || "—"}</td>
+    `;
+  });
+
+  // Symbol performance table
+  const symTbody = document.getElementById("symbol-perf-table");
+  symTbody.innerHTML = "";
+  const symRows = Object.entries(perf.by_symbol || {})
+    .sort((a, b) => b[1].pnl_r - a[1].pnl_r);
+  symRows.forEach(([sym, d]) => {
+    const row = symTbody.insertRow();
+    row.innerHTML = `
+      <td style="font-weight:600">${sym}</td>
+      <td>${d.trades}</td>
+      <td class="${d.win_rate >= 60 ? "pos" : d.win_rate >= 50 ? "warn" : "neg"}">${d.win_rate?.toFixed(1)}%</td>
+      <td class="${(d.expectancy ?? 0) >= 0 ? "pos" : "neg"}">${signed(d.expectancy)}R</td>
+      <td class="${(d.pnl_r ?? 0) >= 0 ? "pos" : "neg"}">${signed(d.pnl_r)}R</td>
+    `;
+  });
+
+  loadRollingWr(perf);
+  loadDistChart(perf);
+}
+
+// ── Open positions ────────────────────────────────────────────
+async function loadPositions() {
+  const data = await get("/api/positions");
+  const wrap = document.getElementById("positions-table-wrap");
+  if (!data.length) {
+    wrap.innerHTML = '<div class="loading">No open positions</div>';
+    return;
+  }
+  let html = `<table class="data-table">
+    <thead><tr><th>Symbol</th><th>Dir</th><th>Entry</th><th>SL</th><th>TP</th><th>WR%</th></tr></thead>
+    <tbody>`;
+  data.forEach(p => {
+    html += `<tr>
+      <td style="font-weight:600">${p.symbol}</td>
+      <td class="${p.direction === "LONG" ? "dir-long" : "dir-short"}">${p.direction}</td>
+      <td>${p.entry_price}</td>
+      <td style="color:var(--red)">${p.sl_price}</td>
+      <td style="color:var(--green)">${p.tp_price}</td>
+      <td>${p.win_rate ? p.win_rate.toFixed(1) + "%" : "—"}</td>
+    </tr>`;
+  });
+  html += "</tbody></table>";
+  wrap.innerHTML = html;
+}
+
+// ── Trade log ─────────────────────────────────────────────────
+async function loadTrades(page = 1) {
+  _tradePage = page;
+  const symbol = document.getElementById("trade-symbol-filter").value;
+  const status = document.getElementById("trade-status-filter").value;
+  const url = `/api/trades?page=${page}&limit=${PAGE_SIZE}` +
+    (symbol ? `&symbol=${symbol}` : "") +
+    (status ? `&status=${status}` : "");
+  const data = await get(url);
+
+  document.getElementById("trade-count").textContent =
+    `${data.total} trades total`;
+
+  const tbody = document.getElementById("trades-tbody");
+  tbody.innerHTML = "";
+
+  if (!data.trades.length) {
+    tbody.innerHTML = `<tr><td colspan="17" class="loading">No trades found</td></tr>`;
+    return;
+  }
+
+  data.trades.forEach(t => {
+    const pnl     = t.pnl_r;
+    const pnlClass = pnl === null ? "" : pnl > 0 ? "pos" : pnl < 0 ? "neg" : "neut";
+    const statusClass = {
+      open:   "s-open",
+      tp_hit: "s-tp_hit",
+      sl_hit: "s-sl_hit",
+      closed: "s-closed",
+    }[t.status] || "s-paper";
+    const strClass = {
+      STRONG:   "str-strong",
+      MODERATE: "str-moderate",
+      WEAK:     "str-weak",
+    }[t.signal_strength] || "";
+
+    const row = tbody.insertRow();
+    row.innerHTML = `
+      <td style="color:var(--muted)">${t.id}</td>
+      <td style="color:var(--muted)">${fmtTime(t.timestamp)}</td>
+      <td style="font-weight:600">${t.symbol || "—"}</td>
+      <td class="${t.direction === "LONG" ? "dir-long" : "dir-short"}">${t.direction || "—"}</td>
+      <td>${t.entry_price ?? "—"}</td>
+      <td style="color:var(--red)">${t.sl_price ?? "—"}</td>
+      <td style="color:var(--green)">${t.tp_price ?? "—"}</td>
+      <td>${t.close_price ?? "—"}</td>
+      <td>${t.sl_pips?.toFixed(1) ?? "—"}</td>
+      <td>${t.tp_pips?.toFixed(1) ?? "—"}</td>
+      <td>${t.risk_reward?.toFixed(1) ?? "—"}</td>
+      <td>${t.lot_size ?? "—"}</td>
+      <td>${t.win_rate?.toFixed(1) ?? "—"}${t.win_rate ? "%" : ""}</td>
+      <td class="${strClass}">${t.signal_strength || "—"}</td>
+      <td><span class="status-badge ${statusClass}">${t.status || "—"}</span></td>
+      <td class="${pnlClass}">${pnl !== null && pnl !== undefined ? signed(pnl) + "R" : "—"}</td>
+      <td style="color:var(--muted)">${fmtTime(t.close_time)}</td>
+    `;
+  });
+
+  // Pagination
+  const total = Math.ceil(data.total / PAGE_SIZE);
+  const pgDiv = document.getElementById("trades-pagination");
+  pgDiv.innerHTML = "";
+  for (let p = Math.max(1, page - 3); p <= Math.min(total, page + 3); p++) {
+    const btn = document.createElement("button");
+    btn.className = "page-btn" + (p === page ? " active" : "");
+    btn.textContent = p;
+    btn.onclick = () => loadTrades(p);
+    pgDiv.appendChild(btn);
+  }
+}
+
+// ── Signal history ────────────────────────────────────────────
+async function loadSignals() {
+  const sym  = document.getElementById("sig-symbol-filter").value;
+  const data = await get(`/api/signals?limit=200${sym ? "&symbol=" + sym : ""}`);
+
+  document.getElementById("sig-count").textContent = `${data.length} signals`;
+
+  const tbody = document.getElementById("signals-tbody");
+  tbody.innerHTML = "";
+
+  if (!data.length) {
+    tbody.innerHTML = `<tr><td colspan="13" class="loading">No signals found</td></tr>`;
+    return;
+  }
+
+  data.forEach(s => {
+    const wr        = s.historical_win_rate;
+    const wrSrc     = s.win_rate_source || "";
+    const measured  = wrSrc !== "averaged_individual";
+    const wrBadge   = measured
+      ? `<span style="color:var(--green);font-size:10px">MEASURED</span>`
+      : `<span style="color:var(--muted);font-size:10px">AVG</span>`;
+    const factors   = (s.confluence_factors || []).slice(0, 3).join("; ");
+    const strClass  = { STRONG: "str-strong", MODERATE: "str-moderate", WEAK: "str-weak" }[s.signal_strength] || "";
+
+    const row = tbody.insertRow();
+    row.innerHTML = `
+      <td style="color:var(--muted)">${fmtTime(s.timestamp)}</td>
+      <td style="font-weight:600">${s.symbol || "—"}</td>
+      <td class="${s.direction === "LONG" ? "dir-long" : "dir-short"}">${s.direction || "—"}</td>
+      <td class="${strClass}">${s.signal_strength || "—"}</td>
+      <td>${s.confluence_score || "—"}</td>
+      <td class="${(wr ?? 0) >= 70 ? "pos" : (wr ?? 0) >= 55 ? "warn" : "neg"}">${wr?.toFixed(1) ?? "—"}${wr ? "%" : ""}</td>
+      <td>${wrBadge}</td>
+      <td>${s.entry_price ?? "—"}</td>
+      <td style="color:var(--red)">${s.sl_price ?? "—"}</td>
+      <td style="color:var(--green)">${s.tp_price ?? "—"}</td>
+      <td>${s.risk_reward ?? "—"}</td>
+      <td style="color:var(--muted)">${s.regime || "—"}</td>
+      <td style="color:var(--muted);max-width:280px;overflow:hidden;text-overflow:ellipsis"
+          title="${(s.confluence_factors || []).join('; ')}">${factors || "—"}</td>
+    `;
+  });
+}
+
+// ── Best setups ───────────────────────────────────────────────
+let _allSetups = [];
+
+async function loadSetups() {
+  _setups = await get("/api/setups");
+  _allSetups = _setups.setups || [];
+
+  // Populate symbol filter
+  const syms = [...new Set(_allSetups.map(s => s.symbol))].sort();
+  const sel  = document.getElementById("setup-symbol-filter");
+  sel.innerHTML = '<option value="">All symbols</option>';
+  syms.forEach(s => sel.innerHTML += `<option value="${s}">${s}</option>`);
+
+  renderSetups();
+  renderBacktest();
+}
+
+function renderSetups() {
+  const sym    = document.getElementById("setup-symbol-filter").value;
+  const minWR  = parseFloat(document.getElementById("setup-min-wr").value) || 70;
+  const minN   = parseInt(document.getElementById("setup-min-n").value)   || 15;
+
+  let filtered = _allSetups.filter(s =>
+    s.win_rate >= minWR && s.signals >= minN &&
+    (!sym || s.symbol === sym)
+  );
+
+  document.getElementById("setup-count").textContent = `${filtered.length} setups`;
+
+  const tbody = document.getElementById("setups-tbody");
+  tbody.innerHTML = "";
+
+  if (!filtered.length) {
+    tbody.innerHTML = `<tr><td colspan="8" class="loading">No setups match current filters</td></tr>`;
+    return;
+  }
+
+  filtered.forEach(s => {
+    const row = tbody.insertRow();
+    row.innerHTML = `
+      <td style="font-weight:600">${s.symbol}</td>
+      <td>
+        ${s.conditions.map(c =>
+          `<span style="background:var(--surface2);border:1px solid var(--border);
+           border-radius:4px;padding:2px 6px;margin-right:4px;font-size:10px">${c}</span>`
+        ).join("")}
+      </td>
+      <td class="setup-wr ${s.win_rate >= 75 ? "pos" : "warn"}">${s.win_rate.toFixed(1)}%</td>
+      <td>${s.signals}</td>
+      <td class="${(s.expectancy ?? 0) >= 0 ? "pos" : "neg"}">${signed(s.expectancy)}R</td>
+      <td>—</td>
+      <td style="color:var(--muted)">${s.p_value?.toFixed(3) ?? "—"}</td>
+      <td>${s.significant ? '<span class="sig-star">★ YES</span>' : '<span style="color:var(--muted)">no</span>'}</td>
+    `;
+  });
+}
+
+// ── Backtest tab ──────────────────────────────────────────────
+let _btSummary  = null;
+let _btCombPage = 1;
+let _detChart   = null;
+
+async function loadBtSummary() {
+  const data = await get("/api/backtest_summary");
+  _btSummary = data;
+
+  if (!data || !data.symbol_rows || !data.symbol_rows.length) {
+    document.getElementById("bt-no-data").style.display = "block";
+    document.getElementById("bt-content").style.display = "none";
+    return;
+  }
+  document.getElementById("bt-no-data").style.display = "none";
+  document.getElementById("bt-content").style.display = "block";
+
+  // KPI hero row
+  const meta = data.meta || {};
+  document.getElementById("bt-kpi-row").innerHTML = [
+    { label: "Symbols Tested",  val: meta.symbols_tested ?? "—" },
+    { label: "Total Bars",      val: meta.total_bars ? (meta.total_bars / 1e6).toFixed(2) + "M" : "—" },
+    { label: "Total Trials",    val: meta.total_trials ? meta.total_trials.toLocaleString() : "—" },
+    { label: "Total Trades",    val: meta.total_signals ? meta.total_signals.toLocaleString() : "—" },
+    { label: "Combos Tested",   val: meta.total_combinations_tested ? meta.total_combinations_tested.toLocaleString() : "—" },
+    { label: "Max History",     val: meta.max_history_mode ? "YES" : "NO" },
+    { label: "Generated",       val: meta.generated_at ? fmtTime(meta.generated_at) : "—" },
+    { label: "Elapsed",         val: meta.elapsed_seconds ? meta.elapsed_seconds.toFixed(0) + "s" : "—" },
+  ].map(k => `
+    <div style="background:var(--surface2);border:1px solid var(--border);border-radius:6px;padding:10px 14px">
+      <div style="font-size:9px;color:var(--muted);letter-spacing:.08em;margin-bottom:4px">${k.label.toUpperCase()}</div>
+      <div style="font-size:16px;font-weight:700">${k.val}</div>
+    </div>`).join("");
+
+  // Overview table
+  const tbody = document.getElementById("bt-overview-tbody");
+  tbody.innerHTML = "";
+  data.symbol_rows.forEach(d => {
+    const verdictColor = { ROBUST: "pos", MODERATE: "warn", FRAGILE: "neg" }[d.verdict] || "";
+    const row = tbody.insertRow();
+    row.innerHTML = `
+      <td style="font-weight:600">${d.symbol}</td>
+      <td style="color:var(--muted);font-size:11px">${d.period_start || ""} → ${d.period_end || ""}</td>
+      <td style="color:var(--muted)">${d.bars ? d.bars.toLocaleString() : "—"}</td>
+      <td style="color:var(--muted)">${d.bars_tried ? d.bars_tried.toLocaleString() : "—"}</td>
+      <td>${d.signals ?? "—"}</td>
+      <td class="${(d.win_rate ?? 0) >= 60 ? "pos" : "warn"}">${d.win_rate?.toFixed(1) ?? "—"}%</td>
+      <td class="${(d.expectancy ?? 0) >= 0 ? "pos" : "neg"}">${signed(d.expectancy)}R</td>
+      <td>${d.profit_factor?.toFixed(2) ?? "—"}</td>
+      <td class="neg">${d.max_drawdown_r?.toFixed(2) ?? "—"}R</td>
+      <td>${d.is_wr?.toFixed(1) ?? "—"}%</td>
+      <td>${d.oos_wr?.toFixed(1) ?? "—"}%</td>
+      <td class="${(d.decay ?? 0) < -15 ? "neg" : "pos"}">${d.decay != null ? d.decay.toFixed(1) : "—"}%</td>
+      <td class="${verdictColor}">${d.verdict || "—"}</td>
+      <td style="color:var(--muted)">${d.p_value?.toFixed(3) ?? "—"}</td>
+      <td>${d.significant ? '<span class="sig-star">★</span>' : "—"}</td>
+      <td>
+        <button onclick="activateDrillTab('${d.symbol}')"
+          style="background:var(--surface2);border:1px solid var(--border);color:var(--text);
+                 padding:1px 8px;border-radius:4px;font-size:10px;cursor:pointer">Drill</button>
+      </td>`;
+  });
+
+  // Detector stats + chart
+  _renderDetectorStats(data.detector_stats || []);
+
+  // Populate symbol dropdowns
+  const syms = data.symbol_rows.map(r => r.symbol);
+  [["bt-combo-symbol", "All symbols"], ["bt-drill-symbol", "Select symbol…"]].forEach(([id, placeholder]) => {
+    const sel = document.getElementById(id);
+    const cur = sel.value;
+    sel.innerHTML = `<option value="">${placeholder}</option>`;
+    syms.forEach(s => sel.innerHTML += `<option value="${s}">${s}</option>`);
+    sel.value = cur;
+  });
+
+  _btCombPage = 1;
+  loadBtCombos(1);
+}
+
+function _renderDetectorStats(detectors) {
+  const tbody = document.getElementById("bt-detectors-tbody");
+  if (!detectors.length) {
+    tbody.innerHTML = `<tr><td colspan="5" class="loading">No detector stats — run backtest first</td></tr>`;
+    return;
+  }
+  tbody.innerHTML = "";
+  detectors.forEach(d => {
+    const row = tbody.insertRow();
+    row.innerHTML = `
+      <td style="font-weight:600">${d.detector}</td>
+      <td>${d.total_signals ?? "—"}</td>
+      <td class="${(d.avg_win_rate ?? 0) >= 60 ? "pos" : "warn"}">${d.avg_win_rate?.toFixed(1) ?? "—"}%</td>
+      <td class="${(d.avg_expectancy ?? 0) >= 0 ? "pos" : "neg"}">${signed(d.avg_expectancy)}R</td>
+      <td style="color:var(--muted)">${d.active_symbols ?? "—"}</td>`;
+  });
+
+  const ctx = document.getElementById("bt-detector-chart");
+  if (!ctx) return;
+  if (_detChart) { _detChart.destroy(); _detChart = null; }
+  const labels = detectors.map(d => d.detector);
+  const wrs    = detectors.map(d => d.avg_win_rate ?? 0);
+  _detChart = new Chart(ctx, {
+    type: "bar",
+    data: {
+      labels,
+      datasets: [{
+        label: "Avg WR %",
+        data: wrs,
+        backgroundColor: wrs.map(w => w >= 65 ? "rgba(52,199,89,.7)" : w >= 50 ? "rgba(255,204,0,.7)" : "rgba(255,69,58,.7)"),
+        borderRadius: 4,
+      }],
+    },
+    options: {
+      indexAxis: "y",
+      plugins: { legend: { display: false } },
+      scales: {
+        x: {
+          min: 0, max: 100,
+          ticks: { color: "#8e8e93", callback: v => v + "%" },
+          grid:  { color: "rgba(255,255,255,.06)" },
+        },
+        y: { ticks: { color: "#8e8e93", font: { size: 10 } }, grid: { display: false } },
+      },
+      maintainAspectRatio: false,
+      responsive: true,
+    },
+  });
+}
+
+async function loadBtCombos(page = 1) {
+  _btCombPage = page;
+  const sym     = document.getElementById("bt-combo-symbol").value;
+  const minWR   = document.getElementById("bt-combo-min-wr").value  || 60;
+  const minN    = document.getElementById("bt-combo-min-n").value   || 15;
+  const sort    = document.getElementById("bt-combo-sort").value    || "expectancy";
+  const sigOnly = document.getElementById("bt-combo-sig").checked   ? 1 : 0;
+  const limit   = 50;
+  const params  = new URLSearchParams({ min_wr: minWR, min_n: minN, sort, sig_only: sigOnly, page, limit });
+  if (sym) params.set("symbol", sym);
+
+  const data  = await get("/api/backtest_combinations?" + params);
+  const tbody = document.getElementById("bt-combos-tbody");
+  tbody.innerHTML = "";
+
+  if (!data || !data.combinations || !data.combinations.length) {
+    tbody.innerHTML = `<tr><td colspan="10" class="loading">No combinations match filters</td></tr>`;
+    document.getElementById("bt-combo-count").textContent = "0 results";
+    document.getElementById("bt-combo-pager").innerHTML = "";
+    return;
+  }
+
+  document.getElementById("bt-combo-count").textContent = `${data.total} results`;
+  data.combinations.forEach(c => {
+    const conds = c.conditions || c.key?.split("+") || [];
+    const row = tbody.insertRow();
+    row.innerHTML = `
+      <td style="font-weight:600">${c.symbol}</td>
+      <td>${conds.map(x =>
+        `<span style="background:var(--surface2);border:1px solid var(--border);
+         border-radius:4px;padding:1px 5px;margin-right:3px;font-size:10px">${x}</span>`
+      ).join("")}</td>
+      <td style="color:var(--muted)">${conds.length}</td>
+      <td>${c.signals ?? "—"}</td>
+      <td class="${(c.win_rate??0)>=70?"pos":(c.win_rate??0)>=55?"warn":"neg"}"
+          style="font-weight:${(c.win_rate??0)>=70?700:400}">${c.win_rate?.toFixed(1) ?? "—"}%</td>
+      <td class="${(c.expectancy??0)>=0?"pos":"neg"}">${signed(c.expectancy)}R</td>
+      <td>${c.profit_factor?.toFixed(2) ?? "—"}</td>
+      <td class="neg">${c.max_drawdown_r?.toFixed(2) ?? "—"}R</td>
+      <td style="color:var(--muted)">${c.p_value?.toFixed(3) ?? "—"}</td>
+      <td>${c.significant ? '<span class="sig-star">★ YES</span>' : '<span style="color:var(--muted)">no</span>'}</td>`;
+  });
+
+  // Pager
+  const totalPages = Math.ceil(data.total / limit);
+  const pager = document.getElementById("bt-combo-pager");
+  pager.innerHTML = "";
+  if (totalPages <= 1) return;
+  const mkBtn = (label, pg, disabled) => {
+    const b = document.createElement("button");
+    b.textContent  = label;
+    b.disabled     = disabled;
+    b.style.cssText = "background:var(--surface2);border:1px solid var(--border);color:var(--text);padding:3px 10px;border-radius:4px;font-size:11px;cursor:pointer";
+    if (!disabled) b.onclick = () => loadBtCombos(pg);
+    pager.appendChild(b);
+  };
+  mkBtn("« Prev", page - 1, page <= 1);
+  const sp = document.createElement("span");
+  sp.textContent  = `Page ${page} / ${totalPages}`;
+  sp.style.cssText = "color:var(--muted);font-size:11px;align-self:center";
+  pager.appendChild(sp);
+  mkBtn("Next »", page + 1, page >= totalPages);
+}
+
+// ── Symbol filter population ──────────────────────────────────
+async function populateSymbolFilters() {
+  const syms = await get("/api/symbols");
+  ["trade-symbol-filter", "sig-symbol-filter"].forEach(id => {
+    const sel = document.getElementById(id);
+    const cur = sel.value;
+    sel.innerHTML = '<option value="">All symbols</option>';
+    syms.forEach(s => sel.innerHTML += `<option value="${s}">${s}</option>`);
+    sel.value = cur;
+  });
+}
+
+// ── CSV export ────────────────────────────────────────────────
+async function exportTrades() {
+  const data = await get("/api/trades?page=1&limit=10000");
+  const cols = ["id","timestamp","symbol","direction","entry_price","sl_price",
+    "tp_price","close_price","close_time","lot_size","sl_pips","tp_pips",
+    "risk_reward","win_rate","signal_strength","status","pnl_r","pnl_pips"];
+  const csv  = [cols.join(",")]
+    .concat(data.trades.map(t => cols.map(c => JSON.stringify(t[c] ?? "")).join(",")))
+    .join("\n");
+  const blob = new Blob([csv], { type: "text/csv" });
+  const a    = document.createElement("a");
+  a.href     = URL.createObjectURL(blob);
+  a.download = "trades_" + new Date().toISOString().slice(0,10) + ".csv";
+  a.click();
+}
+
+// ── Full refresh ──────────────────────────────────────────────
+async function refreshAll() {
+  await Promise.all([
+    loadOverview(),
+    loadEquityChart(),
+    loadPerformance(),
+    loadPositions(),
+    loadMonthlyChart(),
+  ]);
+  loadTrades(_tradePage);
+  loadSignals();
+  loadSetups();
+  loadBtSummary();
+}
+
+// ── Auto-refresh ──────────────────────────────────────────────
+let _countdown = 30;
+setInterval(() => {
+  _countdown--;
+  document.getElementById("auto-refresh-label").textContent =
+    `Auto-refresh: ${_countdown}s`;
+  if (_countdown <= 0) {
+    _countdown = 30;
+    refreshAll();
+  }
+}, 1000);
+
+// ── Backtest drill-down ───────────────────────────────────────
+let _drillData = null;
+
+function activateDrillTab(symbol) {
+  const drillTab = document.getElementById("bt-drill-tab");
+  bootstrap.Tab.getOrCreateInstance(drillTab).show();
+  const sel = document.getElementById("bt-drill-symbol");
+  sel.value = symbol;
+  loadDrillDown(symbol);
+}
+
+async function loadDrillDown(symbol) {
+  if (!symbol) return;
+  document.getElementById("bt-drill-content").style.display = "none";
+  document.getElementById("bt-drill-meta").textContent = "Loading…";
+
+  const data = await get(`/api/backtest_detail?symbol=${symbol}`);
+  _drillData = data;
+
+  if (!data || (!data.by_condition && !data.by_combination)) {
+    document.getElementById("bt-drill-meta").textContent = "No data for " + symbol;
+    return;
+  }
+
+  const sym_row = (_btSummary?.symbol_rows || []).find(r => r.symbol === symbol) || {};
+  document.getElementById("bt-drill-meta").textContent =
+    `${sym_row.bars?.toLocaleString() ?? "?"} bars  |  ${sym_row.signals ?? "?"} trades  |  ` +
+    `${sym_row.period_start ?? ""} → ${sym_row.period_end ?? ""}`;
+  document.getElementById("bt-drill-content").style.display = "block";
+
+  // Condition stats
+  const condTbody = document.getElementById("drill-conditions-tbody");
+  condTbody.innerHTML = "";
+  Object.entries(data.by_condition || {})
+    .sort((a, b) => (b[1].expectancy ?? 0) - (a[1].expectancy ?? 0))
+    .forEach(([name, s]) => {
+      const row = condTbody.insertRow();
+      row.innerHTML = `
+        <td style="font-weight:600">${name}</td>
+        <td>${s.signals ?? "—"}</td>
+        <td class="${(s.win_rate??0)>=65?"pos":(s.win_rate??0)>=50?"warn":"neg"}">${s.win_rate?.toFixed(1) ?? "—"}%</td>
+        <td class="${(s.expectancy??0)>=0?"pos":"neg"}">${signed(s.expectancy)}R</td>
+        <td>${s.profit_factor?.toFixed(2) ?? "—"}</td>
+        <td class="neg">${s.max_drawdown_r?.toFixed(2) ?? "—"}R</td>
+        <td style="color:var(--muted)">${s.p_value?.toFixed(3) ?? "—"}</td>
+        <td>${s.significant ? '<span class="sig-star">★</span>' : "—"}</td>`;
+    });
+
+  filterDrillCombos();
+
+  // Grid search
+  const gridWrap = document.getElementById("drill-grid-wrap");
+  const grid = data.grid_search?.all || [];
+  if (grid.length) {
+    let html = `<div class="card-title" style="font-size:10px;margin-bottom:8px">GRID SEARCH — Best SL×TP Combinations</div>
+    <div class="table-scroll"><table class="data-table">
+    <thead><tr><th>SL×ATR</th><th>TP×ATR</th><th>R:R</th><th>Signals</th><th>WR%</th><th>Expectancy</th><th>p-val</th><th>Sig</th></tr></thead><tbody>`;
+    grid.slice(0, 15).forEach(g => {
+      html += `<tr>
+        <td>${g.sl_mult}</td><td>${g.tp_mult}</td>
+        <td>${g.rr}</td><td>${g.signals}</td>
+        <td class="${(g.win_rate??0)>=65?"pos":(g.win_rate??0)>=50?"warn":"neg"}">${g.win_rate?.toFixed(1) ?? "—"}%</td>
+        <td class="${(g.expectancy??0)>=0?"pos":"neg"}">${signed(g.expectancy)}R</td>
+        <td style="color:var(--muted)">${g.p_value?.toFixed(3) ?? "—"}</td>
+        <td>${g.significant ? '<span class="sig-star">★</span>' : "—"}</td>
+      </tr>`;
+    });
+    html += "</tbody></table></div>";
+    gridWrap.innerHTML = html;
+  } else {
+    gridWrap.innerHTML = `<div style="color:var(--muted);font-size:11px">No grid search data. Run: python backtest.py --symbol ${symbol} --grid</div>`;
+  }
+
+  // Walk-forward detail
+  const wfDiv = document.getElementById("bt-drill-wf");
+  const wf = data.walk_forward;
+  if (wf) {
+    wfDiv.innerHTML = `
+      <div class="card-title" style="font-size:10px;margin-bottom:8px">WALK-FORWARD VALIDATION</div>
+      <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px">
+        ${[
+          ["IS WR%",  (wf.is_win_rate?.toFixed(1)  ?? "—") + "%"],
+          ["OOS WR%", (wf.oos_win_rate?.toFixed(1) ?? "—") + "%"],
+          ["Decay",   (wf.decay?.toFixed(1)         ?? "—") + "%"],
+          ["Verdict",  wf.verdict ?? "—"],
+        ].map(([l, v]) => `
+          <div style="background:var(--surface2);border:1px solid var(--border);border-radius:6px;padding:8px 12px">
+            <div style="font-size:9px;color:var(--muted);margin-bottom:3px">${l}</div>
+            <div style="font-size:14px;font-weight:700">${v}</div>
+          </div>`).join("")}
+      </div>`;
+  } else {
+    wfDiv.innerHTML = "";
+  }
+}
+
+function filterDrillCombos() {
+  if (!_drillData) return;
+  const minWR = parseFloat(document.getElementById("drill-min-wr").value) || 0;
+  const minN  = parseInt(document.getElementById("drill-min-n").value)   || 0;
+  const combos = Object.entries(_drillData.by_combination || {})
+    .filter(([, v]) => (v.win_rate ?? 0) >= minWR && (v.signals ?? 0) >= minN)
+    .sort((a, b) => (b[1].expectancy ?? 0) - (a[1].expectancy ?? 0));
+
+  document.getElementById("drill-combo-count").textContent = `${combos.length} combinations`;
+
+  const tbody = document.getElementById("drill-combos-tbody");
+  tbody.innerHTML = "";
+  if (!combos.length) {
+    tbody.innerHTML = `<tr><td colspan="9" class="loading">No combinations match filters</td></tr>`;
+    return;
+  }
+  combos.forEach(([key, s]) => {
+    const conds = s.conditions || key.split("+");
+    const row = tbody.insertRow();
+    row.innerHTML = `
+      <td>${conds.map(c =>
+        `<span style="background:var(--surface2);border:1px solid var(--border);
+         border-radius:4px;padding:1px 5px;margin-right:3px;font-size:10px">${c}</span>`
+      ).join("")}</td>
+      <td style="color:var(--muted)">${conds.length}</td>
+      <td>${s.signals ?? "—"}</td>
+      <td class="${(s.win_rate??0)>=70?"pos":(s.win_rate??0)>=55?"warn":"neg"}"
+          style="font-weight:${(s.win_rate??0)>=70?700:400}">${s.win_rate?.toFixed(1) ?? "—"}%</td>
+      <td class="${(s.expectancy??0)>=0?"pos":"neg"}">${signed(s.expectancy)}R</td>
+      <td>${s.profit_factor?.toFixed(2) ?? "—"}</td>
+      <td class="neg">${s.max_drawdown_r?.toFixed(2) ?? "—"}R</td>
+      <td style="color:var(--muted)">${s.p_value?.toFixed(3) ?? "—"}</td>
+      <td>${s.significant ? '<span class="sig-star">★</span>' : "—"}</td>`;
+  });
+}
+
+// ── ML Optimizer tab ──────────────────────────────────────────
+let _mlData = {};
+let weightsChart = null;
+
+async function loadML() {
+  if (Object.keys(_mlData).length) { renderML(); return; }
+  const data = await get("/api/ml");
+  _mlData = data;
+
+  if (!data || !Object.keys(data).length) {
+    document.getElementById("ml-no-data").style.display = "block";
+    document.getElementById("ml-content").style.display = "none";
+    return;
+  }
+  document.getElementById("ml-no-data").style.display = "none";
+  document.getElementById("ml-content").style.display = "block";
+
+  // Populate symbol filter
+  const syms = Object.keys(data).filter(k => k !== "_meta").sort();
+  const sel  = document.getElementById("ml-symbol-filter");
+  sel.innerHTML = '<option value="">All symbols</option>';
+  syms.forEach(s => sel.innerHTML += `<option value="${s}">${s}</option>`);
+
+  const meta = data["_meta"] || {};
+  if (meta.generated_at) {
+    document.getElementById("ml-generated").textContent =
+      "Last run: " + fmtTime(meta.generated_at);
+  }
+
+  renderML();
+}
+
+function renderML() {
+  const sym  = document.getElementById("ml-symbol-filter").value;
+  const keys = sym ? [sym] : Object.keys(_mlData).filter(k => k !== "_meta");
+
+  // Symbol summary cards
+  const cardsDiv = document.getElementById("ml-symbol-cards");
+  cardsDiv.innerHTML = "";
+  keys.forEach(s => {
+    const d = _mlData[s];
+    if (!d) return;
+    const grade = d.model?.grade || "—";
+    const gradeColor = { A: "pos", B: "warn", C: "neg", D: "neg" }[grade[0]] || "neut";
+    const topWeights = Object.entries(d.condition_weights || {})
+      .sort((a, b) => b[1] - a[1]).slice(0, 4);
+    const topNew = Object.entries(d.discovered_indicators || {})
+      .filter(([, v]) => v.significant).slice(0, 3);
+
+    cardsDiv.innerHTML += `
+      <div style="background:var(--surface2);border:1px solid var(--border);
+           border-radius:8px;padding:14px;margin-bottom:12px">
+        <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px">
+          <span style="font-weight:700;font-size:14px">${s}</span>
+          <span class="badge-mode badge-ok">Grade ${grade}</span>
+          <span style="color:var(--muted);font-size:11px;margin-left:auto">
+            AUC: ${d.model?.auc?.toFixed(3)||"—"}  |
+            Accuracy: ${d.model?.accuracy ? (d.model.accuracy*100).toFixed(1)+"%" : "—"}  |
+            n=${d.model?.samples||"—"}
+          </span>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px">
+          <div>
+            <div style="font-size:10px;color:var(--muted);margin-bottom:6px">CONDITION WEIGHTS (LR)</div>
+            ${topWeights.map(([k,v]) =>
+              `<div style="display:flex;justify-content:space-between;margin-bottom:4px;font-size:11px">
+                <span>${k}</span>
+                <span class="${v>1?"pos":v<1?"neg":"neut"}" style="font-weight:600">${v.toFixed(3)}</span>
+               </div>`
+            ).join("")}
+          </div>
+          <div>
+            <div style="font-size:10px;color:var(--muted);margin-bottom:6px">NEW INDICATORS FOUND</div>
+            ${topNew.length ? topNew.map(([k,v]) =>
+              `<div style="margin-bottom:4px;font-size:11px">
+                <span class="pos">★ ${k}</span>
+                <span style="color:var(--muted);margin-left:6px">WR=${v.win_rate?.toFixed(1)}% n=${v.sample_size}</span>
+               </div>`
+            ).join("") : '<div style="color:var(--muted);font-size:11px">None significant yet</div>'}
+          </div>
+          <div>
+            <div style="font-size:10px;color:var(--muted);margin-bottom:6px">PARAMETER CHANGES</div>
+            ${Object.entries(d.optimal_params || {}).slice(0, 4).map(([k,v]) =>
+              `<div style="margin-bottom:4px;font-size:11px;display:flex;justify-content:space-between">
+                <span style="color:var(--muted)">${k}</span>
+                <span class="neut">${JSON.stringify(v)}</span>
+               </div>`
+            ).join("")}
+          </div>
+        </div>
+      </div>`;
+  });
+
+  // Weights bar chart (first symbol with data)
+  const firstSym = keys.find(s => _mlData[s]?.condition_weights);
+  if (firstSym) {
+    const weights = _mlData[firstSym].condition_weights || {};
+    const labels  = Object.keys(weights);
+    const values  = Object.values(weights);
+    const colors  = values.map(v => v > 1.0 ? "rgba(63,185,80,0.7)" : "rgba(248,81,73,0.7)");
+
+    const ctx = document.getElementById("weights-chart").getContext("2d");
+    if (weightsChart) weightsChart.destroy();
+    weightsChart = new Chart(ctx, {
+      type: "bar",
+      data: { labels, datasets: [{ data: values, backgroundColor: colors, borderWidth: 0 }] },
+      options: {
+        indexAxis: "y",
+        responsive: true,
+        animation: false,
+        plugins: {
+          legend: { display: false },
+          tooltip: { callbacks: { label: ctx => ` Weight: ${ctx.raw.toFixed(3)}` } }
+        },
+        scales: {
+          x: {
+            ticks: { color: C.muted, font: { size: 10 } },
+            grid:  { color: C.border },
+            min: 0,
+          },
+          y: { ticks: { color: C.text, font: { size: 11 } }, grid: { display: false } },
+        },
+      },
+    });
+  }
+
+  // New indicators
+  const newIndDiv = document.getElementById("ml-new-indicators");
+  const allNew = {};
+  keys.forEach(s => {
+    Object.entries(_mlData[s]?.discovered_indicators || {}).forEach(([k, v]) => {
+      if (!allNew[k] || allNew[k].expectancy < v.expectancy) allNew[k] = { ...v, symbol: s };
+    });
+  });
+  if (Object.keys(allNew).length) {
+    newIndDiv.innerHTML = `<table class="data-table"><thead>
+      <tr><th>Indicator</th><th>Symbol</th><th>WR%</th><th>n</th><th>Expectancy</th><th>Sig</th></tr>
+    </thead><tbody>` +
+      Object.entries(allNew).sort((a,b) => b[1].expectancy - a[1].expectancy).map(([k,v]) =>
+        `<tr>
+          <td style="font-weight:600">${k}</td><td>${v.symbol}</td>
+          <td class="${v.win_rate>=65?"pos":"warn"}">${v.win_rate?.toFixed(1)}%</td>
+          <td>${v.sample_size}</td>
+          <td class="${(v.expectancy??0)>=0?"pos":"neg"}">${signed(v.expectancy)}R</td>
+          <td>${v.significant?'<span class="sig-star">★ YES</span>':'no'}</td>
+        </tr>`
+      ).join("") + "</tbody></table>";
+  } else {
+    newIndDiv.innerHTML = `<div style="color:var(--muted);font-size:12px;padding:10px">
+      No new indicators found significant yet. Needs more trade history.</div>`;
+  }
+
+  // Params table
+  const paramsTbody = document.getElementById("ml-params-tbody");
+  paramsTbody.innerHTML = "";
+  keys.forEach(s => {
+    const params = _mlData[s]?.optimal_params || {};
+    Object.entries(params).forEach(([k, v]) => {
+      if (!v.improved) return;
+      const row = paramsTbody.insertRow();
+      row.innerHTML = `
+        <td>${s}</td><td>${k}</td>
+        <td style="color:var(--muted)">${v.default ?? "—"}</td>
+        <td class="neut" style="font-weight:600">${v.optimal ?? "—"}</td>
+        <td class="pos">+${v.wr_improvement?.toFixed(1) ?? "0"}%</td>
+        <td>${v.oos_validated ?
+          '<span class="sig-star">★ YES</span>' :
+          '<span style="color:var(--muted)">no</span>'}</td>
+      `;
+    });
+  });
+  if (!paramsTbody.innerHTML) {
+    paramsTbody.innerHTML = `<tr><td colspan="6" style="color:var(--muted);padding:12px">
+      No parameter improvements found — default values are already optimal, or insufficient data.</td></tr>`;
+  }
+
+  // Model table
+  const modelTbody = document.getElementById("ml-model-tbody");
+  modelTbody.innerHTML = "";
+  keys.forEach(s => {
+    const m = _mlData[s]?.model || {};
+    if (!m.accuracy) return;
+    const grade = m.grade || "—";
+    const gradeColor = { A: "pos", B: "warn", C: "neg", D: "neg" }[grade[0]] || "";
+    const row = modelTbody.insertRow();
+    row.innerHTML = `
+      <td style="font-weight:600">${s}</td>
+      <td>${m.accuracy ? (m.accuracy*100).toFixed(1)+"%" : "—"}</td>
+      <td>${m.auc?.toFixed(3) ?? "—"}</td>
+      <td>${m.cv_std?.toFixed(3) ?? "—"}</td>
+      <td>${m.samples ?? "—"}</td>
+      <td>${m.n_features ?? "—"}</td>
+      <td class="${gradeColor}" style="font-weight:700">${grade}</td>
+    `;
+  });
+}
+
+// ── Patch renderBacktest to add drill-down button ─────────────
+const _origRenderBacktest = renderBacktest;
+function renderBacktest() {
+  _origRenderBacktest();
+  // Add drill-down buttons to each row
+  const tbody = document.getElementById("backtest-tbody");
+  Array.from(tbody.rows).forEach(row => {
+    const sym = row.cells[0]?.textContent?.trim();
+    if (sym && sym !== "—") {
+      const btn = document.createElement("button");
+      btn.className = "btn-sm-dark";
+      btn.textContent = "Drill down";
+      btn.style.fontSize = "10px";
+      btn.onclick = () => drillDown(sym);
+      const td = document.createElement("td");
+      td.appendChild(btn);
+      row.appendChild(td);
+    }
+  });
+}
+
+// ── Init ──────────────────────────────────────────────────────
+document.addEventListener("DOMContentLoaded", () => {
+  populateSymbolFilters();
+  refreshAll();
+});
+</script>
+</body>
+</html>
